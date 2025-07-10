@@ -60,13 +60,164 @@ composer --version
 
 ### 5. Install Laravel Dependencies
 
-Since you already have composer setup and ready you can just run composer command that available for Laravel initial setup like creating `env` file, generate application key `artisan:key` and database file.
+Since you already have laravel installed using composer you can just run [composer scripts](https://github.com/wahyusa/nerd-contact/blob/fe92acceb5a66ad2e18f40d845a8274fbeef3739/composer.json#L40C4-L55C11) that available for Laravel initial setup like creating `env` file, generate application key `artisan:key` and database file below
 
-TODO
+### Creating initial `.env` file
 
-## Background
+```
+composer run post-root-package-install
+```
 
-### Why Re-install PHP ?
+### Creating initial aplication key `artisan:key` and `database.sqlite`
+
+```
+composer run post-create-project-cmd
+```
+
+**Important for GitHub Codespace**: Update your `.env` file to use the correct Codespace URLs:
+
+You can do this automatically with this command:
+
+```bash
+# Auto-configure Codespace URLs
+sed -i "s|APP_URL=.*|APP_URL=https://${CODESPACE_NAME}-8000.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}|" .env
+echo "VITE_DEV_SERVER_URL=https://${CODESPACE_NAME}-5173.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}" >> .env
+```
+
+Or manually edit `.env` file and update these values:
+
+```bash
+APP_URL=https://YOUR_CODESPACE_NAME-8000.app.github.dev
+VITE_DEV_SERVER_URL=https://YOUR_CODESPACE_NAME-5173.app.github.dev
+```
+
+For example, if your codespace name is `example-blabla-random123`:
+
+```bash
+APP_URL=https://example-blabla-random123-8000.app.github.dev
+VITE_DEV_SERVER_URL=https://example-blabla-random123-5173.app.github.dev
+```
+
+This ensures Laravel and Vite generate correct URLs for your Codespace environment.
+
+### 7. Setup Initial Database
+
+```bash
+# Run database migrations
+php artisan migrate
+
+# Seed database with sample data
+php artisan db:seed
+```
+
+### 8. Install Frontend Dependencies
+
+```bash
+# Install Node.js packages
+npm install
+
+# Build frontend assets
+npm run build
+```
+
+### 9. Configure Laravel for Codespace
+
+**Important**: Configure Laravel to work properly with Codespace's proxy system:
+
+```bash
+# Clear any existing configuration cache
+php artisan config:clear
+```
+
+Add proxy trust configuration and URL forcing for Codespace environment. The project is already configured with:
+
+- **Proxy Trust**: `bootstrap/app.php` trusts all proxies for Codespace
+- **URL Forcing**: `AppServiceProvider.php` forces correct HTTPS URLs when in Codespace
+- **Vite Configuration**: `vite.config.ts` auto-detects Codespace and configures CORS/HMR
+
+### 10. Generate Route Configuration
+
+```bash
+# Generate Ziggy routes for frontend
+php artisan ziggy:generate
+```
+
+### 11. Start Development Servers
+
+Using composer script to run both Laravel backend and Vue frontend with one command
+
+`composer run dev`
+
+Or as normal one by one, for Laravel backend
+
+```bash
+# Start Laravel server (accessible in Codespace)
+php artisan serve --host=0.0.0.0 --port=8000
+```
+
+Then for Vue via Vite frontend
+
+`npm run dev`
+
+Your Laravel 12 application should now be running and accessible at the Codespace URL on port 8000!
+While the Vite frontend assets running on port 5173.
+
+**NOTE** If there is still problem with cors/ssl/tls consider open the port visibility to **Public**
+
+### Development Workflow in Codespace
+
+0. **Composer script**: 
+   ```bash
+    composer run dev
+   ```
+
+Or
+
+1. **Terminal 1**: Run the Laravel server
+    ```bash
+    php artisan serve --host=0.0.0.0 --port=8000
+    ```
+2. **Terminal 2**: Run Vite dev server for hot reloading
+    ```bash
+    npm run dev
+    ```
+
+Your application will be available at:
+
+- **Laravel App**: `https://your-codespace-8000.app.github.dev/`
+- **Vite Dev Server**: `https://your-codespace-5173.app.github.dev/` (for assets)
+
+**Note**: The `vite.config.ts` is automatically configured to:
+
+- Detect Codespace environment and use correct URLs
+- Handle CORS between Laravel (port 8000) and Vite (port 5173) domains
+- Configure HMR for live reloading in Codespace
+
+### Verification
+
+After setup, you should have:
+
+- ✅ PHP 8.3.23 with all required extensions
+- ✅ Composer 2.8.9+
+- ✅ Laravel 12 framework installed
+- ✅ SQLite database with sample data (100 contacts, zodiac signs)
+- ✅ Vue.js + Inertia.js frontend built
+- ✅ Development server running
+- ✅ Correct Codespace URLs configured
+- ✅ Proxy trust and URL forcing configured
+- ✅ CORS and HMR working properly
+
+### Key Configuration Files
+
+The following files are automatically configured for Codespace:
+
+- **`vite.config.ts`**: Auto-detects Codespace, configures CORS, HMR, and proper URLs
+- **`bootstrap/app.php`**: Trusts proxies for correct URL detection
+- **`app/Providers/AppServiceProvider.php`**: Forces HTTPS and correct URLs in Codespace
+
+# FAQ
+
+## Why Re-install PHP ?
 
 Default PHP installed on GitHub Codespace are problematic and I don't know why.
 
